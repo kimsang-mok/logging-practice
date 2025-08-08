@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<configuration scan="true" debug="true">
+    <property name="LOG_HOME" value="logs"/>
+    <property name="CUSTOM_LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"/>
+
+    <springProperty name="SERVICE_NAME" source="spring.application.name"/>
+
+    <!--    ————————————————Console————————————————-->
+
+    <!--    include spring boot default variables (e.g. `CONSOLE_LOG_PATTERN`)-->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <appender name="Console" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+            <!--            <pattern>${CUSTOM_LOG_PATTERN}</pattern>-->
+        </encoder>
+    </appender>
+
+
+    <!--    ————————————————File————————————————-->
+    <property name="FILE_LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"/>
+
+    <appender name="FileAppender" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_HOME}/${SERVICE_NAME}.log</file>
+
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <!-- daily rotation -->
+            <fileNamePattern>${LOG_HOME}/${SERVICE_NAME}-%d{yyyy-MM-dd}.log</fileNamePattern>
+            <!-- keep 30 days -->
+            <maxHistory>30</maxHistory>
+            <!-- total log size cap -->
+            <totalSizeCap>1MB</totalSizeCap>
+        </rollingPolicy>
+
+        <encoder>
+            <pattern>${FILE_LOG_PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+
+    <!--    ————————————————File————————————————-->
+    <appender name="EcsAppender" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_HOME}/ecs/${SERVICE_NAME}-logs.json</file>
+
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_HOME}/ecs/${SERVICE_NAME}-logs-%d{yyyy-MM-dd}.json</fileNamePattern>
+            <maxHistory>30</maxHistory>
+        </rollingPolicy>
+
+        <encoder class="co.elastic.logging.logback.EcsEncoder">
+            <serviceName>${SERVICE_NAME:-spring-boot-application}</serviceName>
+        </encoder>
+    </appender>
+
+
+    <!--    ————————————————Custom————————————————-->
+    <!-- primary appender that fails -->
+    <!--    <appender name="FailingAppender" class="com.kimsang.logconfig.appender.FailingAppender">-->
+    <!--        <encoder>-->
+    <!--            <pattern>${FILE_LOG_PATTERN}</pattern>-->
+    <!--        </encoder>-->
+    <!--    </appender>-->
+
+    <!-- fallback appender-->
+    <!--    <appender name="SafeFallbackFile" class="ch.qos.logback.core.FileAppender">-->
+    <!--        <file>${LOG_HOME}/fallback-fallback.log</file>-->
+    <!--        <encoder>-->
+    <!--            <pattern>${FILE_LOG_PATTERN}</pattern>-->
+    <!--        </encoder>-->
+    <!--    </appender>-->
+
+    <appender name="FallbackAppender" class="com.kimsang.logconfig.appender.FallbackAppender">
+        <primary class="com.kimsang.logconfig.appender.FailingAppender">
+
+        </primary>
+
+        <fallback class="ch.qos.logback.core.FileAppender">
+            <file>${LOG_HOME}/failed-logs.log</file>
+            <encoder>
+                <pattern>${FILE_LOG_PATTERN}</pattern>
+            </encoder>
+        </fallback>
+    </appender>
+
+
+    <appender name="AsyncAppender" class="ch.qos.logback.classic.AsyncAppender">
+        <appender-ref ref="Console"/>
+        <queueSize>512</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <includeCallerData>false</includeCallerData>
+    </appender>
+
+
+    <root level="INFO">
+        <appender-ref ref="AsyncAppender"/>
+        <!--        <appender-ref ref="FileAppender"/>-->
+        <!--        <appender-ref ref="EcsAppender"/>-->
+        <appender-ref ref="FallbackAppender"/>
+    </root>
+</configuration>

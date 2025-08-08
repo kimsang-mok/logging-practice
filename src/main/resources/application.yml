@@ -1,0 +1,10 @@
+spring.application.name: log-config
+logging:
+  group:
+    home: com.kimsang.logconfig.service.HomeService,com.kimsang.logconfig.controller.HomeController
+  level:
+    com.kimsang.logconfig.service: INFO
+    org.springframework.web.servlet.DispatcherServlet: DEBUG
+    home: WARN
+
+
